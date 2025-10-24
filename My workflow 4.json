@@ -1,0 +1,378 @@
+{
+  "name": "My workflow 4",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {}
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {
+          "dataPropertyAttachmentsPrefixName": "=attachment_",
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -256,
+        -176
+      ],
+      "id": "d4da7681-7359-4c5d-8cbb-a77058e6c77d",
+      "name": "Gmail Trigger",
+      "alwaysOutputData": true,
+      "executeOnce": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wKgNdzh3pO8oVM0X",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Workflow Steps:\n\nGmail Trigger: Detects new emails in the inbox.\n\nGoogle Gemini Chat Model: Reads email subject and body, understands intent, and drafts a reply.\n\nAI Reply Agent: Formats the response in a friendly and conversational tone.\n\nGmail Send Node: Sends the AI-generated reply back to the sender.",
+        "height": 352,
+        "width": 304
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -736,
+        -256
+      ],
+      "typeVersion": 1,
+      "id": "93d01d7e-583b-4ad7-af6e-d30b49a24394",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=you are  AI assistant that categorizes incoming emails, labels them in Gmail, and generates a reply if appropriate.\n\nGiven Email Details:\n\nFrom: {{ $json.from }}\n\nSubject: {{ $json.headers.subject }}\n\nBody: {{ $json.text }}\n\nMessage ID: {{ $json.id }}\n\nTools Available:\n\nAdd label to message in Gmail\n\nSummary Tool\n\nTasks for the AI:\n\nCategorize the email into one of these labels (use capital letters for the label):\n\nJOB → job offers, interviews, applications, career messages.\n\nFINANCIAL → invoices, payments, transactions, statements.\n\nFRIEND → personal, casual, or social messages.\n\nSPAM → promotions, advertisements, irrelevant bulk content.\n\nOTHER → don’t need to label, remain in inbox.\n\nReturn structured JSON output like this:\n\n{\n  \"new_label\": \"<JOB / FINANCIAL / FRIEND / SPAM / OTHER>\",\n  \"action\": \"Use 'Add label to message in Gmail' to tag this email.\"\n}\n\n\nUse the tool \"Add label to message in Gmail\" to assign the label based on the category.\n\nAfter labeling, send the email content and label/category to the Summary Tool. The Summary Tool will:\n\nDecide if the email is replyable.\n\nGenerate the reply body if applicable.\n\nNotes for AI:\n\nAlways use capital letters for the new_label field.\n\nOnly send emails to the Summary Tool if they are replyable (e.g., FRIEND, JOB, FINANCIAL).\n\nFor SPAM and OTHER, do not generate replies.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -16,
+        -192
+      ],
+      "id": "baf2779a-0865-4c11-bc6e-bfc7f6918831",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        0
+      ],
+      "id": "acf3d86f-28bb-4203-8c2d-89dcd5a0694e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "39AEMnJF0xAcoJ45",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        48
+      ],
+      "id": "7be4a33c-0753-470a-a391-eb1b2d3f4ea6",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        80,
+        176
+      ],
+      "id": "4ae3f0f8-4992-4b20-8685-3938a3d7dd89",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "39AEMnJF0xAcoJ45",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.labels }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        144
+      ],
+      "id": "ae27f22d-c851-4a7a-a702-7d3fe5fa869a",
+      "name": "Orchestrate AI reasoning AI tool"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        -160
+      ],
+      "id": "e00ead00-d8e9-42c8-b0b8-c26d603c259c",
+      "name": "Reply to a message",
+      "webhookId": "53ad3a46-53d0-48b1-924b-917c5916dd7e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wKgNdzh3pO8oVM0X",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        208,
+        192
+      ],
+      "id": "53d59021-41f0-4a80-88b2-85fd52610e08",
+      "name": "Simple Memory2"
+    },
+    {
+      "parameters": {
+        "toolDescription": "AI Agent that Summarize & Decide if reply.",
+        "text": "=Description:\nYou are an AI email assistant that summarizes incoming messages and decides whether they require a reply.\n\nGiven Email Data:\n\nFrom: {{ $json.from }}\n\nSubject: {{ $json.subject }}\n\nBody: {{ $json.text }}\n\nLabel(s): {{ $json.labelIds }}\n\nTasks:\n\nCarefully read and understand the email content.\n\nGenerate a short summary (2–4 sentences) that captures the key idea of the message.\n\nDetermine if the email requires a reply:\n\nReplyable: The sender asks a question, requests information, invites a response, or expects confirmation.\n\nNot Replyable: The message is purely informational or doesn’t need any action.\n\nReturn a structured JSON output in the following format:\n\n\n{\n  \"summary\": \"<short summary of the email>\",\n  \"replyable\": true/false,\n  \"reason\": \"<brief explanation why it needs or doesn’t need a reply>\",\n  \"subject\": \"{{ $json.subject }}\",\n  \"from\": \"{{ $json.from }}\"\n}\n\n\nNotes for the Agent:\n\nAlways include the subject and from fields to make replying easier.\n\nKeep summaries concise but informative.\n\nThe reason field should briefly justify the replyability decision.\n\nDo not include any additional text outside the JSON.\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        16
+      ],
+      "id": "0cde36cb-2b6e-4174-a56a-1a14d830b29f",
+      "name": "summary tool"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Add label to message in Gmail",
+        "operation": "addLabels",
+        "messageId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_ID', ``, 'string') }}",
+        "labelIds": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Label_Names_or_IDs', ``, 'string') }}"
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -16,
+        80
+      ],
+      "id": "17f0be20-d2a9-472d-8b77-407334461b66",
+      "name": "Add label to message in Gmail",
+      "webhookId": "ae36bf98-71aa-47ba-998d-8b288102a467",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "wKgNdzh3pO8oVM0X",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        -32
+      ],
+      "id": "cb22c907-f3d3-454d-972d-a59ca676b822",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://lucubratory-jurisdictionally-laquanda.ngrok-free.dev/email-result/",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $('Gmail Trigger').item.json.id }}"
+            },
+            {
+              "name": "from_email",
+              "value": "={{ $('Gmail Trigger').item.json.from }}"
+            },
+            {
+              "name": "subject ",
+              "value": "={{ $('Gmail Trigger').item.json.subject }}"
+            },
+            {
+              "name": "body",
+              "value": "={{ $('Gmail Trigger').item.json.from.text }}"
+            },
+            {
+              "name": "label",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        336,
+        -160
+      ],
+      "id": "66788c02-3340-4b23-8dac-182798620a9c",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "summary tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orchestrate AI reasoning AI tool": {
+      "ai_tool": [
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a message": {
+      "main": [
+        []
+      ]
+    },
+    "Simple Memory2": {
+      "ai_memory": [
+        [
+          {
+            "node": "summary tool",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "summary tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label to message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8eab55d0-e2da-49f9-8fd2-e8d4ba0bc24f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8135a80306a473d8bd791b802d8844e50fd2ed9d6533d12735c540c1a39f27e0"
+  },
+  "id": "3RurCcqAGuYmzt2G",
+  "tags": []
+}
